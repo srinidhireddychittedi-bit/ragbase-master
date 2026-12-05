@@ -15,8 +15,8 @@ Check out the [RagBase on Streamlit Cloud](https://ragbase.streamlit.app/). Runs
 Clone the repo:
 
 ```sh
-git clone git@github.com:curiousily/ragbase.git
-cd ragbase
+git clone git@github.com:srinidhireddychittedi-bit/ragbase-master.git
+cd ragbase-master
 ```
 
 Install the dependencies (requires Poetry):
@@ -25,7 +25,9 @@ Install the dependencies (requires Poetry):
 poetry install
 ```
 
-Fetch your LLM (gemma2:9b by default):
+By default RagBase uses the Groq API, so you need a Groq API key (see [Add Groq API Key](#add-groq-api-key)).
+
+To run fully locally with Ollama instead, set `USE_LOCAL = True` in `ragbase/config.py`, then fetch the local LLM (gemma2:9b):
 
 ```sh
 ollama pull gemma2:9b
@@ -51,7 +53,7 @@ poetry run streamlit run app.py
 
 ### Ingestor
 
-Extracts text from PDF documents and creates chunks (using semantic and character splitter) that are stored in a vector databse
+Extracts text from PDF documents and creates chunks (using semantic and character splitter) that are stored in a vector database
 
 ### Retriever
 
@@ -64,7 +66,7 @@ Combines the LLM with the retriever to answer a given user question
 ## Tech Stack
 
 - [Ollama](https://ollama.com/) - run local LLM
-- [Groq API](https://groq.com/) - fast inference for mutliple LLMs
+- [Groq API](https://groq.com/) - fast inference for multiple LLMs
 - [LangChain](https://www.langchain.com/) - build LLM-powered apps
 - [Qdrant](https://qdrant.tech/) - vector search/database
 - [FlashRank](https://github.com/PrithivirajDamodaran/FlashRank) - fast reranking
@@ -72,10 +74,14 @@ Combines the LLM with the retriever to answer a given user question
 - [Streamlit](https://streamlit.io/) - build UI for data apps
 - [PDFium](https://pdfium.googlesource.com/pdfium/) - PDF processing and text extraction
 
-## Add Groq API Key (Optional)
+## Add Groq API Key
 
-You can also use the Groq API to replace the local LLM, for that you'll need a `.env` file with Groq API key:
+Groq is the default LLM provider. Copy `.env.example` to `.env` and add your Groq API key:
 
 ```sh
 GROQ_API_KEY=YOUR API KEY
 ```
+
+## Credits
+
+Based on [RagBase](https://github.com/curiousily/ragbase) by Venelin Valkov (MIT License).

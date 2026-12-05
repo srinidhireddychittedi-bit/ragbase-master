@@ -1,5 +1,7 @@
 import asyncio
 import random
+import shutil
+import uuid
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -30,7 +32,11 @@ LOADING_MESSAGES = [
 @st.cache_resource(show_spinner=False)
 def build_qa_chain(files):
     file_paths = upload_files(files)
-    vector_store = Ingestor().ingest(file_paths)
+    try:
+        vector_store = Ingestor().ingest(file_paths)
+    finally:
+        # The text now lives in the vector store; the copies on disk are no longer needed.
+        shutil.rmtree(file_paths[0].parent, ignore_errors=True)
     llm = create_llm()
     retriever = create_retriever(llm, vector_store=vector_store)
     return create_chain(llm, retriever)
@@ -45,7 +51,7 @@ async def ask_chain(question: str, chain):
         message_placeholder = st.empty()
         message_placeholder.status(random.choice(LOADING_MESSAGES), state="running")
         documents = []
-        async for event in ask_question(chain, question, session_id="session-id-42"):
+        async for event in ask_question(chain, question, session_id=st.session_state.session_id):
             if type(event) is str:
                 full_response += event
                 message_placeholder.markdown(full_response)
@@ -103,13 +109,17 @@ st.set_page_config(page_title="RagBase", page_icon="🐧")
 st.html(
     """
 <style>
-    .st-emotion-cache-p4micv {
+    [data-testid="stChatMessage"] > img {
         width: 2.75rem;
         height: 2.75rem;
     }
 </style>
 """
 )
+
+if "session_id" not in st.session_state:
+    # A unique ID per browser session, so each user gets their own chat history.
+    st.session_state.session_id = str(uuid.uuid4())
 
 if "messages" not in st.session_state:
     st.session_state.messages = [
@@ -119,8 +129,9 @@ if "messages" not in st.session_state:
         }
     ]
 
-if Config.CONVERSATION_MESSAGES_LIMIT > 0 and Config.CONVERSATION_MESSAGES_LIMIT <= len(
-    st.session_state.messages
+# Don't count the assistant's greeting towards the conversation limit.
+if Config.CONVERSATION_MESSAGES_LIMIT > 0 and Config.CONVERSATION_MESSAGES_LIMIT <= (
+    len(st.session_state.messages) - 1
 ):
     st.warning(
         "You have reached the conversation limit. Refresh the page to start a new conversation."
